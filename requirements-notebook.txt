@@ -1,0 +1,10 @@
+numpy
+pandas
+pydantic>=2,<3
+pyarrow
+scikit-learn
+scipy
+matplotlib
+beautifulsoup4
+pypdf
+psutil

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: >-
+  If you use this work, please cite the preprint as described below.
+title: >-
+  Hierarchical Nash-Weibull Algorithm for Multi-Issue Bargaining: Local-to-Global
+  Nash Optimization for Multi-Issue Contracts with Weibull-Based Reliability and
+  Structured Inputs
+type: article
+authors:
+  - family-names: Laos Medina
+    given-names: Oscar Alejandro
+    affiliation: TheseusSoft S.A.C., Peru
+    orcid: 'https://orcid.org/0009-0002-4333-7183'
+version: '1.0'
+date-released: '2026-11-29'
+abstract: >-
+  This preprint presents MultiNash, a hierarchical computational architecture
+  for multi-issue contractual bargaining. It integrates local Nash optimisation,
+  Pareto-frontier aggregation, global Meta-Nash selection, Weibull accelerated
+  failure-time modelling, common-shock series-system reliability, structured
+  inputs, and optional structural precedent retrieval. The evaluation uses
+  semi-synthetic scenarios conditioned on empirical contractual evidence and
+  distinguishes computational results from claims requiring external validation.

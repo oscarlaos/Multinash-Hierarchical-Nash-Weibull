@@ -1,5 +1,17 @@
 # MultiNash v2 — JAIR manuscript source
 
+## Project description
+
+MultiNash is a hierarchical computational architecture for multi-issue contractual bargaining that integrates bilateral Nash bargaining, local Pareto-frontier extraction, global Meta-Nash aggregation, and Weibull-based contractual reliability modelling.
+
+The framework decomposes contractual agreements into bilateral bargaining subproblems, identifies locally non-dominated alternatives, and progressively aggregates them into global decision structures. Contractual reliability is incorporated as a third optimisation objective through issue-level Weibull accelerated failure-time (AFT) models and a series-system formulation with a common-shock mixture.
+
+The architecture also includes a structured and validated input layer implemented with Pydantic, together with a modular structural precedent-retrieval component.
+
+The experimental evaluation uses contractual evidence from the Stanford Material Contracts Corpus (MCC), covering 31,057 profiled contracts and 93,171 semi-synthetic scenarios. Results include an 18.31-fold speed improvement in Pareto-frontier extraction, a 2.795-fold speed improvement in incremental Meta-Nash aggregation, and an increase in precedent-retrieval query coverage from 60.83% to 87.50%.
+
+The manuscript provides the mathematical formulation, implementation details, experimental comparisons, limitations, and reproducibility information. Contractual reliability estimates are conditional on the semi-synthetic data-generating process and require further validation using observed contractual performance outcomes.
+
 This directory contains the current JAIR-formatted working manuscript for MultiNash v2.
 
 ## Files

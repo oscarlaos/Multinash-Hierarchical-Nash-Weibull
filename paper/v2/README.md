@@ -1,20 +1,23 @@
 # MultiNash v2 — JAIR manuscript source
 
-This folder contains the JAIR-formatted working manuscript for MultiNash v2.
+This directory contains the current JAIR-formatted working manuscript for MultiNash v2.
 
-- `main.tex` — manuscript source.
-- `references.bib` — BibLaTeX/Biber bibliography.
+## Files
+
+- `main.tex` — complete manuscript source, including the organised JAIR preamble, author metadata, structured abstract, equations, tables, and article body.
+- `references.bib` — BibLaTeX bibliography database.
+- `Figures/` — four external summary-figure PDFs referenced by `main.tex`.
 - `SUBMISSION_NOTES.md` — author-facing submission and checklist notes.
 
 ## Build in Overleaf
 
 1. Start from the official JAIR example project/template so that `jair.cls`, `acmart.cls`, `acmauthoryear.bbx`, `acmauthoryear.cbx`, and `acmdatamodel.dbx` are supplied by the JAIR author kit.
-2. Replace the example `main.tex` with this folder's `main.tex`.
-3. Upload `references.bib` beside `main.tex`.
+2. Copy `main.tex` and `references.bib` into the project root.
+3. Upload the four PDF files listed in `Figures/README.md` into a folder named `Figures` beside `main.tex`.
 4. Set the main document to `main.tex`, select pdfLaTeX, and use Biber for the bibliography.
 5. Recompile from scratch.
 
-The five manuscript figures are drawn directly in LaTeX using TikZ/PGFPlots; the current source does not require external image files in a `Figures/` directory. The original 19 run-specific diagnostic plots remain in the frozen experiment output and are not bundled here.
+The manuscript contains five figures in total: the architecture schematic is constructed with native LaTeX elements, while the four quantitative summary plots are external PDF assets. The 19 run-specific diagnostic plots remain in the frozen experiment output and are not embedded as figures in the manuscript.
 
 ## Scientific scope
 

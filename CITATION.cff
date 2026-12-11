@@ -1,23 +1,24 @@
 cff-version: 1.2.0
 message: >-
-  If you use this work, please cite the preprint as described below.
+  If you use the MultiNash v2 research materials, cite this version as a working
+  manuscript and software release. No DOI or peer-reviewed publication status is claimed.
 title: >-
-  Hierarchical Nash-Weibull Algorithm for Multi-Issue Bargaining: Local-to-Global
-  Nash Optimization for Multi-Issue Contracts with Weibull-Based Reliability and
-  Structured Inputs
+  Hierarchical Multi-Issue Nash Bargaining with Weibull AFT
 type: article
 authors:
   - family-names: Laos Medina
     given-names: Oscar Alejandro
     affiliation: TheseusSoft S.A.C., Peru
     orcid: 'https://orcid.org/0009-0002-4333-7183'
-version: '1.0'
-date-released: '2026-11-29'
+version: '2.0.0'
+date-released: '2026-12-11'
 abstract: >-
-  This preprint presents MultiNash, a hierarchical computational architecture
-  for multi-issue contractual bargaining. It integrates local Nash optimisation,
-  Pareto-frontier aggregation, global Meta-Nash selection, Weibull accelerated
-  failure-time modelling, common-shock series-system reliability, structured
-  inputs, and optional structural precedent retrieval. The evaluation uses
-  semi-synthetic scenarios conditioned on empirical contractual evidence and
-  distinguishes computational results from claims requiring external validation.
+  MultiNash v2 is a hierarchical research framework for multi-issue bargaining
+  that integrates Stanford Material Contracts Corpus-conditioned Monte Carlo
+  scenario generation, Pydantic V2 structural validation, Weibull accelerated
+  failure-time reliability modelling, a two-state common-shock mixture, and
+  composition-safe hierarchical Meta-Nash 3D optimisation. The reported
+  computational evaluation uses 1,000 selected scenarios and controlled
+  synthetic stress outcomes. It does not claim that these outcomes are observed
+  contractual breaches or that budget-limited search results are certified
+  global optima.

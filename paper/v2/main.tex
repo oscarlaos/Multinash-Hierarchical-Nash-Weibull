@@ -1,0 +1,856 @@
+\documentclass[manuscript,screen,review]{jair}
+
+\setlength{\emergencystretch}{2em}
+\setcopyright{cc}
+\acmDOI{}
+\JAIRAE{}
+\JAIRTrack{}
+
+\RequirePackage[
+  datamodel=acmdatamodel,
+  style=acmauthoryear,
+  backend=biber,
+  giveninits=true,
+  uniquename=init
+]{biblatex}
+\renewcommand*{\bibopenbracket}{(}
+\renewcommand*{\bibclosebracket}{)}
+\addbibresource{references.bib}
+
+\usepackage{amsmath,amsfonts,amsthm,mathtools,bm}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{url}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newcommand{\NDCAD}{\mathrm{NDCAD}}
+\newcommand{\AFT}{\mathrm{AFT}}
+\newcommand{\ND}{\operatorname{ND}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbb{1}}
+\newcommand{\MNS}{\textsc{MultiNash}}
+\newcommand{\MCC}{\textsc{MCC}}
+\newcommand{\E}{\mathbb{E}}
+\graphicspath{{Figures/}}
+
+\begin{document}
+
+\title[Hierarchical Multi-Issue Nash Bargaining]{Hierarchical Multi-Issue Nash Bargaining with Weibull AFT}
+
+\author{Oscar Alejandro Laos Medina}
+\authornote{Corresponding Author.}
+\orcid{0009-0002-4333-7183}
+\email{ceo@theseusoft.com}
+\affiliation{%
+  \institution{TheseusSoft S.A.C.}
+  \country{Peru}
+}
+\renewcommand{\shortauthors}{Laos Medina}
+
+\begin{abstract}
+\textbf{Background:} Multi-issue agreements combine bilateral preferences with contractual conditions whose joint fulfilment may be uncertain. A computational decision-support method should preserve the trade-offs among parties while representing how a selected decision changes modelled issue-level survival.
+
+\textbf{Objectives:} We introduce and evaluate a hierarchical bargaining architecture that integrates a Weibull accelerated-failure-time (AFT) reliability model into multi-issue Nash selection under a shared latent shock.
+
+\textbf{Methods:} \MNS{} computes Local Nash 2D characterisations and negotiation-derived accommodation descriptors, fits pooled Weibull AFT models to controlled right-censored stress outcomes, evaluates all 101 admissible decisions per issue in Local Nash 3D, and combines composition-safe four-coordinate states through progressive Global Meta-Nash 3D aggregation. The four coordinates are the two additive party utilities and the log-survival contributions conditional on each common-shock state.
+
+\textbf{Results:} The experiment used 1,000 selected scenarios (500 TRAIN and 500 TEST) conditioned on 31,057 source contracts. Global solutions were feasible in 94.8\% of scenarios; exhaustive completion over the configured discrete search domain was attained in 5.3\%. Fifty-three completed cases were independently compared with unbudgeted discrete references. In the Weibull AFT ablation, the model adding NDCAD (M1) had the best TEST Brier score (0.010324), log loss (0.055818), ROC-AUC (0.679356), and PR-AUC (0.027546); adding asymmetry (M2) did not improve on M1. The independent validation suite passed 79 checks, with no failed checks or warnings.
+
+\textbf{Conclusions:} The experiments support the implementation's discrete Pareto and hierarchical-composition identities and show a modest contribution from NDCAD under the specified synthetic data-generating process. They do not establish calibrated probabilities of real contractual breach or global optimality for budget-limited searches.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Contracts often contain multiple issues, including price, payment timing, delivery, acceptance, performance, guarantees, liability, and termination conditions. Each issue can have a different utility profile for each party, and a complete agreement may be acceptable only when several conditions are jointly satisfied. The computational problem is therefore not merely to find a compromise on one scalar quantity. It is to construct a multi-issue package that balances bilateral utility while accounting for the possibility that some required conditions may not be fulfilled.
+
+The Nash bargaining solution provides a canonical axiomatic model for selecting an agreement relative to a disagreement point \parencite{Nash1950}. Multi-issue negotiation has been studied in automated-agent settings with deadlines, private information, and agenda effects \parencite{FatimaWooldridgeJennings2004,BaarslagEtAl2016}. Multi-objective decision-making adds a further computational challenge: nondominated alternatives may need to be retained rather than collapsed prematurely into a single scalar objective \parencite{RoijersEtAl2013}. Recent JAIR work on resource-aware combinatorial search further illustrates the importance of explicit computational budgets and empirical scaling analyses \parencite{KusEtAl2026}. Related JAIR work has studied algorithmic selection among stable market outcomes, including buyer preselection under envy-freeness constraints \parencite{BiloEtAl2022}; the present problem instead concerns bilateral package selection across heterogeneous contractual issues with a shared-shock reliability objective. Reliability modelling provides established tools for describing time-to-event outcomes and series systems, but these methods are not ordinarily integrated into issue-level bargaining frontiers in a way that preserves shared-shock dependence during hierarchical aggregation \parencite{Weibull1951,KalbfleischPrentice2002,RausandHoyland2004,MarshallOlkin1967}.
+
+This paper studies a specific computational question: how can issue-level bilateral utility trade-offs be combined across a contract while preserving the system-level reliability structure induced by a latent common shock? We present \MNS{}, a hierarchical architecture with four operational stages: (i) Local Nash 2D characterisation and construction of negotiation-derived descriptors; (ii) pooled Weibull AFT estimation from controlled right-censored stress observations; (iii) Local Nash 3D frontiers evaluated over each issue's complete admissible grid; and (iv) budget-bounded Global Meta-Nash 3D aggregation using a composition-safe four-coordinate state.
+
+The methodological distinction between the local and global stages is important. Local Nash 2D is used to construct a reference decision and descriptors such as the Nash-derived contractual accommodation difficulty (NDCAD) and bilateral sacrifice asymmetry. It is not an irreversible candidate filter for Local Nash 3D. The latter evaluates every point in the original 101-point admissible grid. At the global stage, the common-shock system reliability is not separable into a product of already mixed node-level probabilities. We therefore retain both conditional log-survivals during progressive composition and apply the mixture only after summing the issue contributions.
+
+The paper makes three contributions. First, it specifies an end-to-end local-to-global bargaining architecture in which a candidate-dependent survival model adds a third objective to bilateral multi-issue selection. Second, it gives a composition-safe dominance representation for the two-state common-shock mixture and validates the resulting incremental frontier construction against finite exact references. Third, it provides a reproducible semi-synthetic evaluation with grouped data provenance, held-out testing, cluster-bootstrap uncertainty, independent grid reconstruction, exact-reference checks, and computational-budget reporting. We do not claim to introduce the Nash solution, the Weibull distribution, or the general Pareto maxima problem; those are established tools. The contribution is their specific composition and validation in a reliability-aware multi-issue bargaining procedure.
+
+We address the following research questions:
+\begin{itemize}
+  \item \textbf{RQ1:} Does the composition-safe four-coordinate representation preserve the relevant system-level Pareto structure when issue frontiers are combined under the common-shock mixture?
+  \item \textbf{RQ2:} How do NDCAD and bilateral sacrifice asymmetry affect Weibull AFT prediction under the specified controlled synthetic process?
+  \item \textbf{RQ3:} How often does the budget-bounded Global Meta-Nash 3D procedure find a feasible incumbent, and how often does it complete the discrete search?
+  \item \textbf{RQ4:} Do independent finite references and deep recomputation reproduce the stored local and global results within numerical tolerance?
+\end{itemize}
+
+\section{Related Work}
+The method draws on three established research areas: bilateral bargaining and multi-issue negotiation, multi-objective Pareto optimisation, and survival/reliability modelling. The present contribution lies in their composition-safe integration for a hierarchical package-selection problem, rather than in claiming to introduce any of these constituent theories.
+
+\subsection{Bilateral Bargaining and Multi-Issue Negotiation}
+
+Nash's bargaining solution maximises the product of the parties' gains over their disagreement utilities under its axiomatic assumptions \parencite{Nash1950}. Dynamic bargaining models also formalise the effect of time preference and delay on equilibrium agreements \parencite{Rubinstein1982}. Automated multi-issue negotiation extends this setting to several negotiable issues and considers private information, agenda order, and time constraints \parencite{FatimaWooldridgeJennings2004}. Opponent-modelling research studies how autonomous agents infer counterpart preferences from observed offers, a problem distinct from the structured-preference setting assumed in the current \MNS{} experiments \parencite{BaarslagEtAl2016}.
+
+\MNS{} does not model alternating offers or learn private preferences from actual bargaining histories. It receives a typed scenario containing simulated preferences and evaluates a finite set of admissible issue decisions. Its outputs should therefore be interpreted as computational bargaining recommendations conditional on the encoded utility representation, not as behavioural predictions of real negotiators.
+
+\subsection{Multi-Objective Optimisation and Pareto Frontiers}
+
+The problem of finding maximal vectors under componentwise ordering has a long algorithmic history. Kung, Luccio, and Preparata developed divide-and-conquer procedures for vector maxima, including methods for low-dimensional frontiers \parencite{KungLuccioPreparata1975}. Multi-objective sequential decision-making research has examined when multiple objectives should be retained rather than prematurely scalarised \parencite{RoijersEtAl2013}. More recent JAIR work has also studied cost-aware Pareto selection for combinatorial algorithm runs \parencite{KusEtAl2026}.
+
+The current work uses Kung-style maxima procedures as algorithmic components and does not claim a new general-purpose maxima algorithm. The design question is instead how to choose a state representation that makes incremental pruning valid for a non-separable system-reliability mixture. This leads to the four-coordinate composition state introduced in Section~\ref{sec:composition-safe-state}.
+
+\subsection{Survival Analysis and Shared-Shock Reliability}
+
+The Weibull distribution is a classical parametric time-to-event model \parencite{Weibull1951}; accelerated-failure-time models provide a regression framework for relating covariates to event-time scales and handling right censoring \parencite{KalbfleischPrentice2002}. Series-system reliability expresses the requirement that all components operate for the whole system to operate \parencite{RausandHoyland2004}. Shared-shock and common-cause models represent dependence induced by a common latent event; the classic multivariate exponential construction of Marshall and Olkin is one foundational example \parencite{MarshallOlkin1967}.
+
+The dependence model used here is deliberately restricted. Conditional on a binary common-shock state, issue components are treated as independent. The system survival is then a mixture of two products. It is not a general copula and does not model arbitrary dependence, cure periods, waivers, substitutions, or renegotiation.
+
+\section{Problem Setting and Data Provenance}
+The empirical source and the simulated negotiation quantities play distinct roles in the study. Contract documents condition the structure of generated scenarios, whereas private preferences, disagreement-related parameters, and post-signing stress outcomes are explicitly modelled because they are not supplied as observed variables by the source corpus.
+
+\subsection{Contractual Evidence and Empirically Conditioned Scenarios}
+
+The documentary source is the Stanford Material Contracts Corpus (MCC), which provides material-contract documents and associated metadata \parencite{AdelsonNyarko2025}. The pipeline processed 31,057 contracts from three selected corpus snapshots labelled 2025 Q3, 2026 Q1, and 2026 Q2. These labels refer to the source snapshots used by the pipeline and should not be interpreted as the execution dates of every underlying agreement.
+
+The corpus provides contractual text and source metadata but does not systematically disclose private preferences, BATNA values, reservation utilities, rejected offers, complete negotiation histories, or verified post-signing breach times. These variables are therefore not treated as observed. Instead, the scenario generator conditions synthetic negotiation parameters on document-level contractual evidence, issue categories, contextual numerical expressions, and training-partition co-occurrence information. The resulting records are semi-synthetic: the contractual documentary structure is empirically conditioned, while private bargaining variables and event outcomes are simulated.
+
+A rule-based lexical screening procedure associates contractual evidence with fourteen issue categories. Contextual numerical expressions include monetary amounts, percentages, durations, and dates. These lexical and numeric classifications are retained as evidence features; they are not asserted to be fully validated semantic or legal interpretations. The system also constructs an interdimensional coupling matrix whose coefficient dispersion is conditioned on issue co-occurrence estimated from training groups. The realised coupling values and their signs remain synthetic and are not interpreted as causal effects.
+
+\subsection{Grouped Temporal Holdout and Scenario Generation}
+
+The generation pipeline groups related documents using filing identifiers and normalised content so that related source records remain in the same partition. The source grouping yielded 15,085 independent groups: 8,463 TRAIN groups, 1,493 validation groups, and 5,129 TEST groups. These corresponded to 17,846 TRAIN contracts, 3,129 validation contracts, and 10,082 TEST contracts. The 2026 Q2 snapshot was reserved as a temporal holdout; training-derived issue-presence priors and co-occurrence estimates were estimated without using the held-out groups.
+
+Three independently seeded Monte Carlo scenarios were generated per source contract, yielding 93,171 scenarios. The scenario archive contained 917,948 contractual dimension-node records and 4,516,249 coupling-edge records. All 93,171 serialised scenarios passed Pydantic V2 round-trip validation. The generation seed was 20261123; deterministic scenario and replication seeds were derived from SHA-256 hashes of the global seed and scenario-specific identifiers.
+
+The optimisation experiment selected 1,000 scenarios from the frozen Monte Carlo archive, with 500 TRAIN and 500 TEST scenarios. Selection used one deterministic representative per independent split group. The validation partition was retained in the generated archive but was not used in the optimisation experiment. The selected scenarios had a mean of 9.774 contractual dimensions. This distinction matters: the optimisation experiment used 1,000 of the 93,171 generated scenarios, not the entire generated archive.
+
+\subsection{Typed Structural Validation}
+
+Pydantic V2 models define the structure of contractual evidence, provenance, issue-level parameters, admissible decision sets, constraints, coupling matrices, and optimisation outputs. The validators enforce required fields, finite numerical values, valid intervals, dimensional consistency, symmetry requirements for coupling matrices, and cross-field identities. Pydantic validation establishes structural and internal consistency; it does not establish the legal accuracy of lexical labels or the empirical truth of simulated negotiation values.
+
+\section{\MNS{} Model}
+\label{sec:model}
+The model separates issue-level bargaining characterisation from candidate-dependent reliability and global package selection. Its central computational device is a four-coordinate partial state that retains the two additive utility contributions and both common-shock-conditional log-survival contributions until the complete package has been assembled.
+
+\begin{figure}[t]
+\centering
+\fbox{\begin{minipage}{0.94\linewidth}
+\centering
+\textbf{Typed MCC-conditioned scenario}\\[2pt]
+\small 31,057 source contracts; private negotiation variables are simulated\\[5pt]
+$\Downarrow$\\[4pt]
+\textbf{Local Nash 2D}\\
+\small 101-point issue grid; Nash reference; NDCAD and sacrifice asymmetry\\[5pt]
+$\Downarrow$\\[4pt]
+\textbf{Weibull AFT}\\
+\small TRAIN-only fit to controlled right-censored stress outcomes\\[5pt]
+$\Downarrow$\\[4pt]
+\textbf{Local Nash 3D and composition-safe 4D state}\\
+\small Full admissible grid; $(U_1,U_2,\log S^{(0)},\log S^{(1)})$\\[5pt]
+$\Downarrow$\\[4pt]
+\textbf{Global Meta-Nash 3D}\\
+\small Progressive 4D pruning; system-level common-shock projection\\[5pt]
+$\Downarrow$\\[4pt]
+\textbf{Budgeted full-vector incumbent and audit trail}
+\end{minipage}}
+\caption{Operational \MNS{} v2 pipeline. Local Nash 2D supplies descriptors but does not filter the candidate domain for Local Nash 3D. The system-level common-shock mixture is applied after hierarchical accumulation of both conditional log-survivals.}
+\Description{Flow diagram showing empirical MCC-conditioned scenarios, Local Nash 2D characterisation, Weibull AFT stress modelling, Local Nash 3D and composition-safe four-coordinate states, and budgeted Global Meta-Nash 3D aggregation.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Issue-Level Utilities and Local Nash 2D}
+
+Consider two parties indexed by $j\in\{1,2\}$ and $D$ contractual issues indexed by $i\in\{1,\ldots,D\}$. For each issue, the original Pydantic-admissible ZOPA interval is evaluated on a finite grid
+\begin{equation}
+  \mathcal{G}_i=\{x_{i1},\ldots,x_{iG}\},\qquad G=101.
+\end{equation}
+Let $u_{ji}(x)$ denote the normalised utility of party $j$ for issue $i$ at decision $x$, and let $w_{ji}>0$ denote its issue weight. The weighted utility coordinates are
+\begin{equation}
+  v_{ji}(x)=w_{ji}u_{ji}(x),\qquad
+  \bm{v}_i(x)=\big(v_{1i}(x),v_{2i}(x)\big).
+\end{equation}
+The Local Nash 2D frontier is
+\begin{equation}
+  \mathcal{F}^{(2)}_i=\ND\{\bm{v}_i(x):x\in\mathcal{G}_i\},
+  \label{eq:local2d-frontier}
+\end{equation}
+where $\ND$ denotes the componentwise nondominated subset for maximisation. The Local Nash reference decision is selected from this frontier by maximising the local bilateral Nash product:
+\begin{equation}
+  x_i^N\in\arg\max_{x\in\mathcal{G}_i}
+  \big(w_{1i}u_{1i}(x)\big)\big(w_{2i}u_{2i}(x)\big).
+  \label{eq:local-nash}
+\end{equation}
+The same maximiser is obtained by restricting the maximisation to the frontier in Equation~\eqref{eq:local2d-frontier}, because a point dominated in both party utilities cannot strictly improve the product of nonnegative weighted utilities. Local disagreement utilities are normalised to zero for this experimental characterisation; this convention is not an assertion that either real party lacks an outside option.
+
+Let $r_{ji}=\max_{x\in\mathcal{G}_i}u_{ji}(x)-\min_{x\in\mathcal{G}_i}u_{ji}(x)$ be the utility range. The normalised sacrifice at the Local Nash reference is
+\begin{equation}
+  s_{ji}=\begin{cases}
+  \displaystyle \operatorname{clip}\!\left(\frac{\max_{x\in\mathcal{G}_i}u_{ji}(x)-u_{ji}(x_i^N)}{r_{ji}},0,1\right), & r_{ji}>0,\\[6pt]
+  0, & r_{ji}=0.
+  \end{cases}
+  \label{eq:sacrifice}
+\end{equation}
+NDCAD and bilateral sacrifice asymmetry are defined as
+\begin{equation}
+  \NDCAD_i=\frac{s_{1i}+s_{2i}}{2},\qquad
+  A_i=|s_{1i}-s_{2i}|.
+  \label{eq:ndcad}
+\end{equation}
+Both quantities lie in $[0,1]$. NDCAD is a deterministic descriptor of the modelled bilateral utility representation. It is a proxy for normalised accommodation difficulty, not a direct observation of private concessions, negotiation effort, or psychological state.
+
+Crucially, the Local Nash 2D frontier is not an irreversible candidate filter for Local Nash 3D. Local Nash 2D provides a reference decision and derived descriptors; the subsequent three-objective evaluation uses the complete original grid $\mathcal{G}_i$.
+
+\subsection{Controlled Weibull AFT Stress Model}
+
+Because the MCC does not provide post-signing issue-level event histories, the optimisation experiment generates controlled synthetic time-to-event observations. The DGP includes a shared shock $C\sim\operatorname{Bernoulli}(\pi)$ with $\pi=0.08$, issue volatility $V_i\sim\operatorname{Beta}(2,2.5)$, relative priority $P_i$, and a dependency descriptor $D_i$ derived from the absolute upper-triangular coupling coefficients. The dependency normalisation scale is estimated from TRAIN scenarios only.
+
+For the synthetic 180-day event probability, the linear predictor is
+\begin{equation}
+\begin{split}
+  \eta_i={}&-4.7+1.25\NDCAD_i+0.65A_i+0.95V_i\\
+  &+0.12\log(1+P_i)+0.65D_i+1.20C,
+\end{split}
+\label{eq:dgp}
+\end{equation}
+with
+\begin{equation}
+  p_{i,180}=\operatorname{clip}\!\left(\frac{1}{1+e^{-\eta_i}},10^{-6},0.95\right).
+\end{equation}
+The covariates are constructed as follows. Let $a_i=(w_{1i}+w_{2i})/2$ be the mean of the two issue weights, let $r_i=a_i/\sum_j a_j$, and define relative priority as $P_i=Dr_i$. Let $K$ denote the scenario coupling matrix and let $c=\operatorname{mean}_{i<j}|K_{ij}|$ be its mean absolute off-diagonal strength. The normalising constant $c_{.95}$ is the 95th percentile of $c$ across TRAIN scenarios. The dependency covariate is
+\begin{equation}
+  D_i=\operatorname{clip}(c/c_{.95},0,1)\left(0.5+0.5\frac{P_i}{\max_j P_j}\right),
+  \qquad V_i\sim\operatorname{Beta}(2,2.5).
+  \label{eq:generated-covariates}
+\end{equation}
+These are generated or derived covariates. Coupling coefficients are synthetic and conditioned on training-only co-occurrence evidence; they are not interpreted as observed causal effects. Latent event times are drawn from a Weibull distribution with shape $k_0=1.35$. Its scale is
+\begin{equation}
+  \lambda_i=\frac{180}{[-\log(1-p_{i,180})]^{1/k_0}},
+\end{equation}
+so that the specified event probability is recovered at 180 days. For the scenario-specific horizon $H_i$, the event indicator and observed time are
+\begin{equation}
+  Y_i=\1(T_i\leq H_i),\qquad
+  \widetilde{T}_i=\min(T_i,H_i).
+  \label{eq:censoring}
+\end{equation}
+Twenty synthetic replications are generated for each selected scenario. The same common-shock state is shared across issue nodes within a replication. These outcomes are right-censored controlled stress events and are not observed contractual breaches.
+
+The pooled Weibull AFT models are fitted using 97,080 TRAIN issue-level observations across 500 scenario clusters. The TEST partition is kept separate for prediction assessment. The pooled Weibull AFT model is
+\begin{equation}
+  \log\lambda_i=\beta_0+\bm{z}_i^\top\bm{\beta},\qquad k>0,
+  \label{eq:aftscale}
+\end{equation}
+where the covariates are standardised using TRAIN means and standard deviations only. The cumulative hazard and survival function are
+\begin{equation}
+  H_i(t\mid\bm{z}_i)=\exp\{k[\log t-(\beta_0+\bm{z}_i^\top\bm{\beta})]\},
+  \qquad S_i(t\mid\bm{z}_i)=\exp[-H_i(t\mid\bm{z}_i)].
+  \label{eq:aftsurvival}
+\end{equation}
+Parameters are estimated by maximum likelihood under right censoring with L-BFGS-B. For event indicator $Y_i$ and observed time $\widetilde T_i$, the contribution to the likelihood is
+\begin{equation}
+  L_i=f_i(\widetilde T_i\mid\bm z_i)^{Y_i}
+      S_i(\widetilde T_i\mid\bm z_i)^{1-Y_i}.
+  \label{eq:aftlikelihood}
+\end{equation}
+All three ablation models are fitted on TRAIN observations only. Their feature sets are:
+\begin{align}
+  \mathrm{M0}:&\quad (V_i,P_i,D_i,C),\nonumber\\
+  \mathrm{M1}:&\quad (V_i,P_i,D_i,C,\NDCAD_i),\nonumber\\
+  \mathrm{M2}:&\quad (V_i,P_i,D_i,C,\NDCAD_i,A_i).
+  \label{eq:ablation}
+\end{align}
+The operational optimiser loads M2, while the held-out ablation comparison is reported separately and is not used to claim that M2 is the best predictive model.
+
+\subsection{Candidate-Dependent Survival and the Common-Shock Mixture}
+
+For a candidate decision $x_i$, let $x_i^N$ be its Local Nash 2D reference and let $R_i>0$ be the width of the supported decision scale. The normalised displacement is
+\begin{equation}
+  \Delta_i(x_i)=\left(\frac{x_i-x_i^N}{R_i}\right)^2.
+  \label{eq:displacement}
+\end{equation}
+For common-shock state $c\in\{0,1\}$, the fitted AFT covariate vector is evaluated with the shared-shock feature set to $c$. The candidate-dependent component survival is
+\begin{equation}
+  S_i^{(c)}(H_i\mid x_i,\bm z_i)
+  =\exp\left\{-H_i^{\AFT}(H_i\mid\bm z_i,c)
+  [1+\gamma\Delta_i(x_i)]\right\},
+  \label{eq:decision-survival}
+\end{equation}
+where $\gamma=1$ in the reported configuration. Greater displacement therefore increases the cumulative hazard under the specified model.
+
+Conditional on the shared state, issue components are assumed independent. The system survival in state $c$ is
+\begin{equation}
+  S_{\mathrm{sys}}^{(c)}(H\mid\bm{x})=\prod_{i=1}^{D}S_i^{(c)}(H_i\mid x_i,\bm z_i),
+  \label{eq:series-system}
+\end{equation}
+and the two-state common-shock mixture is
+\begin{equation}
+  U_3(H\mid\bm{x})=(1-\pi)\prod_{i=1}^{D}S_i^{(0)}(H_i\mid x_i,\bm z_i)
+  +\pi\prod_{i=1}^{D}S_i^{(1)}(H_i\mid x_i,\bm z_i),
+  \qquad \pi=0.08.
+  \label{eq:system-u3}
+\end{equation}
+The mixture is applied after multiplying within each conditional state. In general,
+\begin{equation}
+  (1-\pi)\prod_i S_i^{(0)}+\pi\prod_i S_i^{(1)}
+  \neq \prod_i\big[(1-\pi)S_i^{(0)}+\pi S_i^{(1)}\big].
+  \label{eq:mixture-nonseparable}
+\end{equation}
+The model is a two-state Bernoulli common-shock mixture with conditional independence; it is not a general copula or an unrestricted dependence model.
+
+The reliability threshold $\tau_3$ is the fifth percentile of TRAIN-only values of $U_3$ evaluated at the vector of per-issue Local Nash 2D reference decisions:
+\begin{equation}
+  \tau_3=Q_{0.05}\left(\left\{U_3(H\mid\bm{x}^{N}) : \text{scenario}\in\mathrm{TRAIN}\right\}\right).
+  \label{eq:tau3}
+\end{equation}
+For the reported experiment, $\tau_3=0.8007044060$. TEST observations are not used for model fitting, feature standardisation, or $\tau_3$ calibration.
+
+\subsection{Local Nash 3D Over the Full Admissible Grid}
+
+For every issue, each of the 101 original admissible values is evaluated using the weighted party utilities and candidate-dependent reliability. Let
+\begin{equation}
+  \bm{q}_i(x)=\big(v_{1i}(x),v_{2i}(x),m_i(x)\big),
+  \qquad m_i(x)=(1-\pi)S_i^{(0)}(x)+\pi S_i^{(1)}(x).
+\end{equation}
+The reported Local Nash 3D frontier is
+\begin{equation}
+  \mathcal{F}_i^{(3)}=\ND\{\bm{q}_i(x):x\in\mathcal{G}_i\}.
+  \label{eq:local3d}
+\end{equation}
+The marginal mixture $m_i(x)$ is descriptive at the node level. It is not sufficient by itself for exact composition under Equation~\eqref{eq:system-u3}. For the global stage, the implementation therefore constructs an additional composition-safe local state
+\begin{equation}
+  \bm{s}_i(x)=\big(v_{1i}(x),v_{2i}(x),\ell_i^{(0)}(x),\ell_i^{(1)}(x)\big),
+  \quad \ell_i^{(c)}(x)=\log S_i^{(c)}(x).
+  \label{eq:safe-state}
+\end{equation}
+The safe local frontier is the nondominated subset of these four-coordinate states over the complete original grid:
+\begin{equation}
+  \mathcal{F}_i^{(4)}=\ND\{\bm{s}_i(x):x\in\mathcal{G}_i\}.
+  \label{eq:safe4d}
+\end{equation}
+This four-coordinate state is the representation used in hierarchical composition. It preserves the two conditional survival contributions until the mixture can be evaluated at the system level.
+
+\subsection{Composition-Safe Dominance}
+\label{sec:composition-safe-state}
+
+\begin{definition}[Componentwise dominance]
+For two four-coordinate states $\bm{a},\bm{b}\in\R^4$, write $\bm{a}\succeq\bm{b}$ if $a_j\geq b_j$ for all coordinates $j$.
+\end{definition}
+
+\begin{proposition}[Composition-safe pruning under a two-state common shock]
+\label{prop:safe-pruning}
+Assume (i) party utilities are additive across issues; (ii) the log-survival contributions are additive within each common-shock state; (iii) $\pi\in[0,1]$ is common to all issues; and (iv) global feasibility is monotone under componentwise dominance replacement. In the reported configuration, global feasibility consists of the three nonnegative-gain constraints; local admissibility is enforced before aggregation and the disagreement values are fixed. If a partial state $\bm a$ componentwise dominates another partial state $\bm b$, then replacing $\bm b$ by $\bm a$ cannot decrease either party's final utility or system survival $U_3$ after any common completion of the remaining issues. Consequently, the dominated state can be removed without losing a feasible Nash-product optimum over the retained discrete domain.
+\end{proposition}
+
+\begin{proof}
+Let $\bm r$ be any fixed completion over the remaining issues. Additivity gives
+\[
+  U_1(\bm a\oplus\bm r)\geq U_1(\bm b\oplus\bm r),\qquad
+  U_2(\bm a\oplus\bm r)\geq U_2(\bm b\oplus\bm r).
+\]
+Let $L_c(\cdot)$ denote the sum of the conditional log-survival coordinates. Since the fourth and third coordinates are also no smaller for $\bm a$, additivity yields $L_c(\bm a\oplus\bm r)\geq L_c(\bm b\oplus\bm r)$ for both $c\in\{0,1\}$. The exponential function is monotone, and the common-shock weights are nonnegative. Thus
+\[
+(1-\pi)e^{L_0(\bm a\oplus\bm r)}+\pi e^{L_1(\bm a\oplus\bm r)}
+\geq
+(1-\pi)e^{L_0(\bm b\oplus\bm r)}+\pi e^{L_1(\bm b\oplus\bm r)}.
+\]
+All three gains over fixed disagreement values are therefore no smaller for the dominating completion. Under the stated monotone-feasibility assumption, the dominated state cannot produce a better feasible Nash product. The retained decision record is still needed to reconstruct the resulting package.
+\end{proof}
+
+The proposition is a finite-state dominance argument for the implemented additive composition and common-shock mixture. It does not establish safety under arbitrary non-separable cross-issue utility terms or additional path-dependent feasibility constraints. Such constraints would require their relevant state to be retained in the dominance representation.
+
+\subsection{Global Meta-Nash 3D Objective}
+
+For a complete package $\bm{x}=(x_1,\ldots,x_D)$, define the global party utilities as
+\begin{equation}
+  U_j(\bm{x})=\sum_{i=1}^{D}v_{ji}(x_i),\qquad j\in\{1,2\}.
+  \label{eq:global-utilities}
+\end{equation}
+In the reported configuration the party disagreement values are $d_1=d_2=0$, while the reliability disagreement value is $d_3=\tau_3$. The three gains are
+\begin{equation}
+  g_1=U_1-d_1,\qquad g_2=U_2-d_2,\qquad g_3=U_3-\tau_3.
+\end{equation}
+The global selection objective is
+\begin{equation}
+  \max_{\bm{x}\in\mathcal{X}_{\mathrm{ret}}}
+  \quad g_1(\bm{x})g_2(\bm{x})g_3(\bm{x})
+  \quad\text{subject to }g_1,g_2,g_3\geq0,
+  \label{eq:global-nash3d}
+\end{equation}
+where $\mathcal{X}_{\mathrm{ret}}$ is the set of complete packages reconstructed from the locally retained composition-safe states and the configured search procedure.
+
+\subsection{Progressive Hierarchical Aggregation}
+
+A partial global state is
+\begin{equation}
+  \bm{z}^{(k)}=(U_1^{(k)},U_2^{(k)},L_0^{(k)},L_1^{(k)}),
+\end{equation}
+where the first two coordinates are accumulated weighted utilities and the last two are accumulated conditional log-survivals after processing $k$ issues. Initial state is $(0,0,0,0)$. At issue $i$, every retained partial state is paired with every local state in $\mathcal{F}_i^{(4)}$ and the sums are computed. The resulting candidates are reduced to their four-dimensional nondominated subset. The process is repeated sequentially across issues.
+
+The final system objective is projected from the four-coordinate state as
+\begin{equation}
+  U_3=(1-\pi)\exp(L_0)+\pi\exp(L_1).
+  \label{eq:projection}
+\end{equation}
+The global search uses a maximum of 250,000 merge-candidate evaluations and a maximum of 250,000 retained global frontier states per scenario. These limits apply only to Global Meta-Nash 3D; they do not truncate the original 101-point domain used for Local Nash 3D. The stage-level candidate block limit of 150,000 is a memory-control parameter, not an additional search-domain reduction. There is no wall-clock budget in the reported run. If a configured global limit is reached, the algorithm retains evaluated partial states and completes unprocessed dimensions with their Local Nash 2D reference decisions to construct deterministic full-vector incumbents. The returned frontier is then the nondominated subset among evaluated completed vectors; it is not a certified complete global Pareto frontier.
+
+The main steps are:
+\begin{enumerate}
+  \item For every issue, compute the Local Nash 2D reference, two party sacrifices, NDCAD, and asymmetry on the full 101-point grid.
+  \item Generate the controlled right-censored stress observations and fit M0, M1, and M2 using TRAIN only; load M2 for the reported operational optimisation run.
+  \item For each issue, evaluate the candidate-dependent survival under both common-shock states for all 101 admissible decisions.
+  \item Compute the Local Nash 3D frontier and the composition-safe four-coordinate frontier for each issue.
+  \item Calibrate $\tau_3$ as the TRAIN-only fifth percentile of system reliability at the vector of Local Nash 2D reference decisions.
+  \item Merge local four-coordinate frontiers progressively, pruning dominated partial states after each merge while preserving decision indices.
+  \item Project the final candidates into $(U_1,U_2,U_3)$, retain the global nondominated subset among evaluated full vectors, and maximise the feasible three-objective Nash product.
+\end{enumerate}
+
+\section{Experimental Design}
+The evaluation combines a grouped, empirically conditioned scenario-generation protocol with a fixed TRAIN/TEST optimisation sample, controlled right-censored stress replications, ablation and sensitivity experiments, and independent algorithmic reference checks. The experimental stages and their data roles are separated below to distinguish source evidence from generated quantities.
+
+\subsection{Optimisation Sample and Stress Replications}
+
+The optimisation experiment selected 500 TRAIN and 500 TEST scenarios, each represented by one deterministic scenario per independent source group. The selected sample had 1,000 scenarios and an average of 9.774 issues. Twenty controlled stress replications were generated per scenario, producing 20,000 contract-level synthetic replications and 195,480 issue-level time-to-event rows. The test subset contained 98,400 issue-level rows and 1,034 events, for an event prevalence of 1.0508\%. The full 20,000-replication stress table contained 2,062 events and 193,418 right-censored observations.
+
+The 20 replication seeds are generated deterministically from the global seed, scenario ID, and replication index. The common-shock indicator is sampled once per replication and held constant across all issue nodes in that replication. Censored observations are recorded at the specified horizon; event observations occur no later than the horizon.
+
+\subsection{Evaluation Metrics and Uncertainty}
+
+The AFT ablation uses Brier score and log loss to assess probabilistic prediction error, ROC-AUC to assess ranking over positive and negative synthetic events, and average precision (PR-AUC) to assess retrieval of rare events under class imbalance. Calibration intercept and slope are also reported. The TEST event prevalence is reported as a PR-AUC reference because the event is rare.
+
+For pairwise model comparisons, the evaluator uses a paired scenario-cluster bootstrap with 2,000 replicates. The resampling unit is scenario ID, preserving the issue-level dependence within a scenario and using the same sampled clusters for each model. Percentile 95\% intervals are reported for differences in each metric. Scenario-clustered sandwich standard errors are used for the reported AFT coefficient inference. Wilson 95\% intervals are used for the global feasibility and search-completion rates. The fifth-percentile $\tau_3$ uncertainty is estimated with 5,000 TRAIN-only bootstrap replicates.
+
+\subsection{Sensitivity and Extrapolation Protocol}
+
+The common-shock probability was varied over $\pi\in\{0,0.02,0.04,0.08,0.12,0.20\}$. For each value, $\tau_3$ was recalibrated from TRAIN reference decisions; exact-reference feasibility and objective summaries were recomputed on a 20-scenario subset. Decision displacement was examined at $\gamma\in\{0,0.5,1,1.5,2\}$ on the 20-scenario deep-reconstruction subset (192 issue-node grids). The audit checked that conditional survival did not increase as absolute displacement from the Local Nash 2D reference increased. Dimensional extrapolation used 1,000 bootstrap resamples of observed scenario-level frontier-size relationships. These sensitivity and extrapolation analyses are descriptive and exploratory; they do not establish performance guarantees outside the evaluated sample or parameter settings.
+
+\subsection{Independent Algorithmic and Numerical Validation}
+
+The independent evaluation suite checks source provenance, SHA-256 manifests, checkpoint history, Monte Carlo sample counts, Pydantic round-trip validation, grouped split integrity, solution identities, Pareto nondominance, Cartesian frontier cardinalities, reliability equations, and decision reconstruction. Algorithm tests include 66 Kung 2D/3D/4D comparisons against pairwise brute-force references, 100 incremental four-dimensional composition cases against full Cartesian enumeration, a common-shock mixture algebra check, and 14 exact hypervolume checks against inclusion--exclusion. The evaluator independently recomputes complete 101-point grids for 20 selected scenarios and checks 192 issue-node grids. It also checks 14 small exact four-dimensional-to-three-dimensional aggregation cases and 53 completed global solutions against unbudgeted discrete references.
+
+Runtime scaling is measured on six input sizes (128, 256, 512, 1,024, 2,048, and 4,096 points) with five repetitions per size and dimension. The resulting log--log slopes are descriptive finite-size measurements, not proofs of asymptotic complexity.
+
+\section{Results}
+Results are reported in the order of the pipeline: scenario and structural validation, local frontier reconstruction, held-out AFT ablation, uncertainty and coefficient analyses, reliability calibration, and the global three-objective search. All failure-event metrics refer to controlled synthetic stress outcomes, not observed contractual breach histories.
+
+\subsection{Scenario Generation and Structural Validation}
+
+The empirically conditioned generator produced 93,171 scenarios from 31,057 source contracts, with 917,948 dimension nodes and 4,516,249 coupling edges. All 93,171 generated scenarios passed Pydantic round-trip validation. The downstream optimisation experiment processed 1,000 selected scenarios (500 TRAIN and 500 TEST). The stress generator produced 20 replications per selected scenario, with unique contract-replication identifiers and exactly one common-shock value within each replication.
+
+The independent validation suite confirmed the full Monte Carlo row count, deterministic representative-per-group selection, no parent-contract or split-group leakage in the evaluated sample, and consistency between the optimiser solutions and diagnostic tables. It also verified all ten global checkpoint files at 100-scenario intervals and all 24 optimizer artifact hashes. Across the 1,000 scenarios, the exact Cartesian product of composition-safe local frontier cardinalities matched both independently exported representations in every case.
+
+\subsection{Local Pareto Frontiers and Deep Grid Reconstruction}
+
+The audit evaluated 9,774 local issue-node groups. It found no dominated points in the persisted Local Nash 2D, Local Nash 3D, or composition-safe 4D frontiers under the configured tolerance. All retained indices were in the original grid range 0--100. The reported Local Nash 2D frontier cardinalities matched the persisted Pareto points for all 9,774 node groups, and each group had exactly one stored Local Nash reference.
+
+The independent deep reconstruction re-evaluated all 101 decisions in 20 selected scenarios, covering 192 issue-node grids. The maximum absolute decision reconstruction error was $7.11\times10^{-15}$. The recomputed 2D, 3D, and 4D frontier index sets matched the saved sets for all 192 issue-node grids. The exported composition-safe frontier contained 791,374 local states across the selected optimisation sample.
+
+\subsection{Weibull AFT Ablation on the Held-Out Synthetic TEST Set}
+
+Table~\ref{tab:aft} reports the independently reproduced TEST metrics. All models were fitted on TRAIN only and evaluated on the same 98,400 TEST issue-level observations, containing 1,034 synthetic events. The event prevalence was 0.010508.
+
+\begin{table}[t]
+\centering
+\caption{Weibull AFT ablation on the held-out synthetic TEST observations. Lower is better for Brier score and log loss; higher is better for ROC-AUC and PR-AUC.}
+\label{tab:aft}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Brier $\downarrow$ & Log loss $\downarrow$ & ROC-AUC $\uparrow$ & PR-AUC $\uparrow$\\
+\midrule
+M0: structural baseline & 0.010330 & 0.056067 & 0.668480 & 0.026676\\
+M1: M0 + NDCAD & \textbf{0.010324} & \textbf{0.055818} & \textbf{0.679356} & \textbf{0.027546}\\
+M2: M1 + asymmetry & 0.010324 & 0.055830 & 0.679226 & 0.027456\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.93\linewidth]{aft_ablation_test_metrics.pdf}
+\caption{Held-out Weibull AFT ablation metrics. M1 has the best point estimate for each metric; paired cluster-bootstrap intervals are reported separately.}
+\Description{Four-metric comparison of M0, M1, and M2 on the held-out synthetic TEST observations. M1 has the best point estimate for Brier score, log loss, ROC-AUC, and PR-AUC.}
+\label{fig:aft-ablation}
+\end{figure}
+
+M1 had the best point estimate for each reported TEST metric. Relative to the prevalence baseline, its PR-AUC was 2.621 times the event prevalence. This is evidence of ranking and probabilistic recovery under the specified synthetic generator, not evidence of real-world contractual-default prediction. The small absolute differences in Brier score and log loss should be interpreted in the context of the low event prevalence.
+
+\subsection{Paired Cluster-Bootstrap Model Comparisons}
+
+Table~\ref{tab:bootstrap} reports paired scenario-cluster bootstrap differences. Negative differences favour the first model for Brier and log loss; positive differences favour the first model for ROC-AUC and PR-AUC. M1 improved on M0 in Brier, log loss, and ROC-AUC with 95\% intervals excluding zero. The PR-AUC difference was positive but its interval included zero. M2 did not improve on M1: its Brier score was slightly worse, with the difference interval above zero, while the intervals for log loss, ROC-AUC, and PR-AUC included zero.
+
+\begin{table}[t]
+\centering
+\caption{Paired scenario-cluster bootstrap contrasts (2,000 replicates). Entries are mean metric differences with percentile 95\% intervals.}
+\label{tab:bootstrap}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Contrast & Metric & Mean diff. & 2.5\% & 97.5\%\\
+\midrule
+M1 $-$ M0 & Brier & $-5.84\times10^{-6}$ & $-1.18\times10^{-5}$ & $-1.39\times10^{-7}$\\
+M1 $-$ M0 & Log loss & $-2.50\times10^{-4}$ & $-3.93\times10^{-4}$ & $-1.13\times10^{-4}$\\
+M1 $-$ M0 & PR-AUC & $9.05\times10^{-4}$ & $-2.20\times10^{-4}$ & $2.11\times10^{-3}$\\
+M1 $-$ M0 & ROC-AUC & $1.09\times10^{-2}$ & $4.61\times10^{-3}$ & $1.72\times10^{-2}$\\
+\midrule
+M2 $-$ M1 & Brier & $6.92\times10^{-7}$ & $5.70\times10^{-8}$ & $1.36\times10^{-6}$\\
+M2 $-$ M1 & Log loss & $1.17\times10^{-5}$ & $-3.41\times10^{-6}$ & $2.75\times10^{-5}$\\
+M2 $-$ M1 & PR-AUC & $-8.44\times10^{-5}$ & $-3.39\times10^{-4}$ & $1.45\times10^{-4}$\\
+M2 $-$ M1 & ROC-AUC & $-1.29\times10^{-4}$ & $-8.07\times10^{-4}$ & $5.78\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{paired_bootstrap_contrasts.pdf}
+\caption{Paired scenario-cluster bootstrap differences. Intervals that do not cross zero support a difference under the resampling design; PR-AUC for M1 versus M0 and three M2-versus-M1 contrasts include zero.}
+\Description{Forest plot of paired scenario-cluster bootstrap mean differences and 95 percent percentile intervals for Brier, log loss, ROC-AUC, and PR-AUC, comparing M1 with M0 and M2 with M1.}
+\label{fig:bootstrap-contrasts}
+\end{figure}
+
+The ablation therefore supports a qualified conclusion: NDCAD adds a modest predictive signal under this DGP, while the additional asymmetry variable does not improve the held-out metrics in this experiment. M2 is nevertheless the feature specification loaded by the operational optimiser in the reported run. This configuration choice should not be mistaken for evidence that M2 is predictively superior to M1.
+
+\subsection{Coefficient Inference and Feature Dependence}
+
+The scenario-clustered coefficient inference used 97,080 TRAIN issue-level rows grouped into 500 scenario clusters. The M1 NDCAD coefficient was $-0.208042$ (SE $0.030852$, 95\% interval $[-0.268513,-0.147572]$). In M2, the NDCAD coefficient was $-0.224057$ (SE $0.037480$, 95\% interval $[-0.297518,-0.150596]$), while the asymmetry coefficient was $0.023610$ (SE $0.029469$, 95\% interval $[-0.034150,0.081370]$). The M2 asymmetry interval includes zero. Coefficient signs are conditional on the AFT parameterisation and the synthetic feature design; they should not be read as causal effects in real contracts.
+
+The Spearman correlation between NDCAD and asymmetry was 0.981194 in the training issue-level features. The corresponding VIF values were 1.726966 for NDCAD and 1.726702 for asymmetry; VIF values for volatility, relative priority, dependency, and the common-shock indicator were 1.000540, 2.252629, 2.252571, and 1.000152, respectively. The high rank correlation and more modest linear VIF values describe different aspects of dependence. This combination reinforces the need to interpret the M2 asymmetry coefficient cautiously rather than treating it as an independently established construct.
+
+\begin{table}[t]
+\centering
+\caption{Scenario-clustered Weibull AFT coefficient estimates for negotiation-derived variables.}
+\label{tab:coefficients}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Model & Feature & Estimate & SE & 2.5\% & 97.5\%\\
+\midrule
+M1 & NDCAD & $-0.208042$ & 0.030852 & $-0.268513$ & $-0.147572$\\
+M2 & NDCAD & $-0.224057$ & 0.037480 & $-0.297518$ & $-0.150596$\\
+M2 & Asymmetry & 0.023610 & 0.029469 & $-0.034150$ & 0.081370\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fitted Weibull shape estimates were 1.348313 for M0, 1.347888 for M1, and 1.348159 for M2. TEST calibration intercepts and slopes were close to the ideal values of zero and one, respectively; these diagnostics remain conditional on the synthetic test generator.
+
+\begin{table}[t]
+\centering
+\caption{Weibull AFT shape and held-out calibration diagnostics.}
+\label{tab:aft-calibration}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Model & Shape $k$ & Calibration intercept & Calibration slope\\
+\midrule
+M0 & 1.348313 & -0.000692 & 1.002999\\
+M1 & 1.347888 & -0.043258 & 0.993130\\
+M2 & 1.348159 & -0.055057 & 0.990326\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reliability Threshold Calibration}
+
+The TRAIN-only fifth-percentile reliability threshold was $\tau_3=0.8007044060$. Its 95\% bootstrap interval, based on 5,000 resamples of the TRAIN reference reliability values, was $[0.777740,0.816388]$. The threshold was computed at the vector of Local Nash 2D reference decisions, not from a global Meta-Nash 2D solution. No TEST data were used for its calibration.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{tau3_train_bootstrap_interval.pdf}
+\caption{TRAIN-only fifth-percentile reliability threshold and its percentile-bootstrap 95\% interval.}
+\Description{Plot of the TRAIN-only reference reliability distribution, the estimated fifth-percentile threshold, and its 5,000-replicate percentile-bootstrap 95 percent interval.}
+\label{fig:tau3-interval}
+\end{figure}
+
+\subsection{Global Meta-Nash 3D Feasibility and Search Completion}
+
+The hierarchical global procedure found a feasible full-vector incumbent in 948 of 1,000 scenarios (94.8\%). The search completed the exhaustive hierarchical discrete frontier computation in 53 scenarios (5.3\%). These rates are not interchangeable: feasibility means that a decision vector satisfying all three gain constraints was found; completion means the configured finite search was exhausted. A feasible incumbent from an incomplete search is not a certified global optimum.
+
+\begin{table}[t]
+\centering
+\caption{Global Meta-Nash 3D feasibility and exhaustive-completion rates with Wilson 95\% intervals.}
+\label{tab:global-rates}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Outcome & Count & $n$ & Rate & Wilson 95\% interval\\
+\midrule
+Feasible, all & 948 & 1,000 & 0.948 & [0.932, 0.960]\\
+Complete, all & 53 & 1,000 & 0.053 & [0.041, 0.069]\\
+Feasible, TRAIN & 475 & 500 & 0.950 & [0.927, 0.966]\\
+Complete, TRAIN & 31 & 500 & 0.062 & [0.044, 0.087]\\
+Feasible, TEST & 473 & 500 & 0.946 & [0.923, 0.963]\\
+Complete, TEST & 22 & 500 & 0.044 & [0.029, 0.066]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{global_metanash_rates_wilson.pdf}
+\caption{Feasibility and exhaustive-completion proportions with Wilson 95\% intervals for all scenarios and the TRAIN/TEST partitions.}
+\Description{Point estimates and Wilson 95 percent confidence intervals for feasible-solution and exhaustive-search-completion rates in all 1,000 scenarios and separately in the TRAIN and TEST partitions.}
+\label{fig:global-rates}
+\end{figure}
+
+The search was limited to 250,000 merge-candidate evaluations per scenario. The budget was reached in some searches before all dimensions could be exhaustively merged. The resulting frontier is therefore complete only in the 53 scenarios identified as complete; in other scenarios it is the nondominated subset among evaluated completed vectors and the deterministic Local Nash reference fallback. Budget saturation increased sharply with dimensionality: no two-issue scenario reached the cap, compared with 57.9\% of three-issue cases, 78.0\% of four-issue cases, and all scenarios with five or more issues. Feasibility remained 100\% in the two- through eight-issue groups, was 98.7\% at nine issues and 99.2\% at ten issues, and then declined to 76.1\% in the fourteen-issue group. Table~\ref{tab:dimension-search} reports the complete breakdown.
+
+\begin{table}[t]
+\centering
+\caption{Global Meta-Nash 3D feasibility, exhaustive completion, and budget saturation by issue count.}
+\label{tab:dimension-search}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+Issues & Scenarios & Feasible & Complete & Budget reached\\
+\midrule
+2 & 28 & 100.0\% & 100.0\% & 0.0\%\\
+3 & 38 & 100.0\% & 42.1\% & 57.9\%\\
+4 & 41 & 100.0\% & 22.0\% & 78.0\%\\
+5 & 32 & 100.0\% & 0.0\% & 100.0\%\\
+6 & 42 & 100.0\% & 0.0\% & 100.0\%\\
+7 & 46 & 100.0\% & 0.0\% & 100.0\%\\
+8 & 58 & 100.0\% & 0.0\% & 100.0\%\\
+9 & 79 & 98.7\% & 0.0\% & 100.0\%\\
+10 & 122 & 99.2\% & 0.0\% & 100.0\%\\
+11 & 155 & 96.1\% & 0.0\% & 100.0\%\\
+12 & 128 & 95.3\% & 0.0\% & 100.0\%\\
+13 & 164 & 86.6\% & 0.0\% & 100.0\%\\
+14 & 67 & 76.1\% & 0.0\% & 100.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity Analyses}
+
+The common-shock sensitivity experiment recalibrated the TRAIN-only reliability threshold across six mixture weights ($\pi=0,0.02,0.04,0.08,0.12,0.20$) and examined exact-reference feasibility and objective summaries in 20 selected scenarios. Feasibility was 100\% in this small exact-reference subset at every tested $\pi$, while the recalibrated threshold decreased monotonically from 0.822404 at $\pi=0$ to 0.768155 at $\pi=0.20$ (Table~\ref{tab:pi-sensitivity}). The displacement sensitivity experiment compared five values of $\gamma$ (0, 0.5, 1, 1.5, and 2) over 192 reconstructed issue grids; the monotonicity audit passed for both shock-conditional survival functions. The mean Local Nash 3D and safe 4D frontier sizes increased from 75.49 at $\gamma=0$ to 81.21 at $\gamma=0.5$ and remained unchanged over the higher tested values (Table~\ref{tab:gamma-sensitivity}). A separate 1,000-replicate bootstrap was used for exploratory dimensional extrapolation. These analyses are descriptive and do not establish empirical forecasts or out-of-sample guarantees.
+
+\begin{table}[t]
+\centering
+\caption{Common-shock probability sensitivity on the 20-scenario exact-reference subset. The threshold is recalibrated on TRAIN for each mixture weight.}
+\label{tab:pi-sensitivity}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$\pi$ & $\tau_3$ & Feasible rate & Mean Nash product & Mean frontier size\\
+\midrule
+0.00 & 0.822404 & 100\% & 0.044225 & 2,002.55\\
+0.02 & 0.816979 & 100\% & 0.045546 & 2,002.55\\
+0.04 & 0.811554 & 100\% & 0.046867 & 2,002.55\\
+0.08 & 0.800704 & 100\% & 0.049509 & 2,002.55\\
+0.12 & 0.789855 & 100\% & 0.052151 & 2,002.55\\
+0.20 & 0.768155 & 100\% & 0.057435 & 2,002.55\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Decision-displacement sensitivity on 192 reconstructed issue grids.}
+\label{tab:gamma-sensitivity}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$\gamma$ & Mean Local 3D size & Mean safe 4D size & Mean 3D hypervolume & Mean reference $U_3$\\
+\midrule
+0.0 & 75.49 & 75.49 & 0.003958 & 0.989017\\
+0.5 & 81.21 & 81.21 & 0.003958 & 0.989017\\
+1.0 & 81.21 & 81.21 & 0.003958 & 0.989017\\
+1.5 & 81.21 & 81.21 & 0.003958 & 0.989017\\
+2.0 & 81.21 & 81.21 & 0.003958 & 0.989017\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Independent Exact References and Numerical Reconstruction}
+
+Fifty-three completed global solutions were independently compared with unbudgeted discrete references; the feasibility identities matched. Fourteen small exact cases compared the four-dimensional-to-three-dimensional aggregation with pairwise brute-force references, with matching frontiers. In the independent deep-grid audit, the complete 101-point grid was reconstructed for 20 scenarios (192 issue-node grids), with maximum decision error $7.11\times10^{-15}$ and exact matches of all saved 2D, 3D, and safe 4D frontier index sets. The raw Cartesian product of local safe-frontier cardinalities was independently recomputed in both solution and diagnostic exports for all 1,000 scenarios, with zero mismatches.
+
+The algorithmic self-tests compared the Kung 2D, 3D, and 4D routines with pairwise brute-force maxima across continuous, discrete, duplicate, and near-tolerance cases. Sixty-six such checks passed. One hundred incremental four-dimensional composition tests matched full Cartesian enumeration. Fourteen finite-set hypervolume checks matched inclusion--exclusion references. The common-shock mixture algebra check confirmed that the mixture of conditional products is not generally equal to the product of separately mixed component survivals.
+
+\subsection{Algorithmic Complexity and Empirical Scaling}
+
+The source-level implementation analysis gives a per-call time bound of $O(n\log n)$ for Kung 2D and $O(n\log^2 n)$ for the implemented Kung 3D and 4D divide-and-conquer sweeps. The corresponding auxiliary-space bounds are $O(n)$ for 2D and a conservative $O(n\log n)$ for 3D and 4D due to recursive intermediate storage. For hierarchical aggregation, let $B_i$ denote the number of merge candidates and accumulated partial states processed at issue stage $i$. The dominant frontier-processing workload is then data-dependent and can be represented as
+\begin{equation}
+  \sum_{i=1}^{D}O(B_i\log^2 B_i),
+  \label{eq:hierarchical-complexity}
+\end{equation}
+subject to the configured per-scenario merge-evaluation budget. This is not a polynomial bound in the number of dimensions: local frontier cardinalities and the number of partial states can grow with $D$. The materialised working memory is governed by the maximum stage candidate block plus the retained partial frontier states.
+
+The empirical log--log runtime slopes over six finite input sizes were 0.855116 for Kung 2D ($R^2=0.962055$), 1.005333 for Kung 3D ($R^2=0.999054$), and 1.015193 for Kung 4D ($R^2=0.999478$). These slopes describe the tested finite-size CPU runs; they are not proofs of asymptotic complexity and should not be extrapolated as universal runtime guarantees.
+
+\subsection{Validation Audit and Generated Research Artifacts}
+
+The independent paper-validation suite completed 79 checks with zero failures and zero warnings. The checks cover source provenance and hashes, Monte Carlo and Pydantic validation, checkpoint continuity, deterministic sample selection, split-group leakage, Nash gain identities, feasibility flags, product identities, Cartesian frontier consistency, local and sampled global nondominance, AFT convergence and refitting, TEST metric reproduction, TRAIN-only $\tau_3$, survival reconstruction, common-shock mixture identities, exact reference comparisons, deep-grid reconstruction, sensitivity checks, and runtime analysis. The suite generated 11 LaTeX tables, 19 diagnostic figures, a full validation report, and SHA-256 checksums for the evaluated artifacts.
+
+\section{Discussion}
+
+The results support the computational validity of the tested finite-grid procedures. The central design choice is to retain four composition coordinates, rather than one already mixed local survival value, while constructing global partial frontiers. This allows the final system reliability to be computed with the common-shock mixture after summing conditional log-survivals. The independent small-case references, composition tests, and deep grid reconstruction provide evidence that the implemented pruning and reconstruction behave as specified on the tested discrete instances.
+
+The AFT ablation indicates a modest contribution from NDCAD under the controlled DGP. M1 improved the Brier score, log loss, and ROC-AUC relative to M0 with paired scenario-cluster bootstrap intervals excluding zero. The PR-AUC interval for this contrast included zero. M2 did not improve on M1, and its asymmetry coefficient interval included zero. Moreover, NDCAD and asymmetry were strongly rank-correlated in the generated training data. These findings argue against presenting asymmetry as an independently validated predictive contribution in the present experiment.
+
+The global search produced a high feasible-incumbent rate but a much lower exhaustive-completion rate. This is an important distinction for interpreting the reported solutions. The budget is applied only after the full 101-point Local Nash 3D candidate sets and safe 4D frontiers are constructed; however, the global stage may stop before exhausting their Cartesian composition. Accordingly, the 94.8\% feasibility rate does not imply that 94.8\% of the scenarios have certified global optima.
+
+\subsection{Limitations}
+
+Several limitations constrain the claims. First, all issue-level event times and indicators are controlled synthetic stress outcomes. The MCC does not provide the private bargaining variables or verified post-signing breach histories needed to estimate actual contractual failure probabilities. The ablation therefore evaluates recovery under a DGP that explicitly includes NDCAD and asymmetry; it does not establish real-world predictive validity or causal effects.
+
+Second, the common-shock structure is restricted to a binary latent state with conditional independence across issue components. It does not model a general copula or contract mechanisms such as substitutions, cure periods, waivers, or renegotiation. Third, the evaluated decision domain is a 101-point grid over each synthetic normalised ZOPA interval. Exactness claims apply only to this discrete domain and the implemented dominance relation, not to the original continuous domain.
+
+Fourth, the optimisation experiment covers 1,000 selected scenarios rather than all 93,171 generated scenarios. The 53 exact global references were selected under explicit computational caps and should not be treated as a random estimate of solution quality over all possible scenarios. Fifth, the final optimiser uses M2 as its operational AFT model even though M1 had better held-out ablation metrics. The model-selection rationale should be revisited and pre-specified in subsequent experiments. Sixth, the current global party utility aggregation is additive across issues. Although synthetic interdimensional coupling contributes to the dependency covariate, the coupling matrix is not a direct non-additive utility interaction term in the global Nash objective.
+
+Finally, the corpus's lexical extraction is heuristic rather than a fully validated semantic legal classifier, and Pydantic validates schema consistency rather than legal truth. The execution environment recorded the software stack but did not preserve the exact CPU model, cache, or RAM configuration. This limits complete hardware-level replication of the timing experiments.
+
+\section{Conclusion}
+
+This paper presented \MNS{}, a hierarchical method for multi-issue Nash bargaining that includes modelled contractual reliability as a third global objective. Local Nash 2D characterisation supplies a reference decision and negotiation-derived descriptors; a pooled Weibull AFT model estimates candidate-dependent conditional survival; Local Nash 3D evaluates the full admissible issue grids; and Global Meta-Nash 3D combines composition-safe four-coordinate states before applying the common-shock mixture. The reported evaluation passed 79 independent validation checks, produced 94.8\% feasible incumbents, and completed exhaustive discrete search in 5.3\% of scenarios. The AFT ablation found a modest contribution from NDCAD under the controlled synthetic process, but no additional predictive improvement from asymmetry. The results provide evidence of computational correctness on the tested finite domains, while real-world contractual-risk validity and continuous-domain optimality remain open empirical and theoretical questions.
+
+\section{Data Availability}
+
+The Stanford Material Contracts Corpus is a third-party dataset available through the Stanford MCC project. The corpus is not redistributed with this article. Its public description and recommended citation are provided by Adelson and Nyarko \parencite{AdelsonNyarko2025}; the source licence identified by the project is CC BY-NC-SA 4.0. Researchers should obtain the source data directly from Stanford MCC and review the applicable terms before reuse. The specific quarterly snapshots, source hashes, and transformation pipeline are documented in the online research materials. The synthetic scenario records and unaggregated experimental outputs used in this study were stored in the authors' Google Drive workspace for the reported run; a public archival location and redistribution licence have not yet been assigned. This statement must be updated before submission if an approved public repository is established.
+
+\section{Code Availability}
+
+The optimiser source and independent validation suite were used to produce the reported results. The canonical optimiser source SHA-256 is \texttt{190f078621b8f74355644e0cd2aa3277}\allowbreak\texttt{2ad72767cc408896b4be12a098a5144a}. The final source and the validation outputs should be deposited in a persistent public repository or JAIR online appendix before submission. At the time of preparing this manuscript, a public archival URL and an explicit source-code licence have not been assigned; consequently, public release and unrestricted reuse are not claimed here.
+
+\section{Declaration of Generative AI and AI-Assisted Technologies}
+
+AI-assisted tools were used during preparation to support inspection of code and validation outputs, organisation of the manuscript, and language and document-structure refinement. The author is responsible for checking and approving all technical statements, equations, references, and numerical results against the archived source and experimental artifacts, and remains fully responsible for the originality, accuracy, and integrity of the submitted work.
+
+\begin{acks}
+The author acknowledges the Stanford Material Contract Corpus project for providing the documentary source used to condition the synthetic scenario-generation process. This acknowledgement does not imply endorsement of \MNS{} by Stanford University, Stanford Law School, or the corpus authors.
+\end{acks}
+
+\printbibliography
+
+\appendix
+
+\section{Reproducibility Details}
+This appendix records the frozen experiment identifiers, cryptographic fingerprints, software environment, and generated artefacts needed to identify the exact validation execution. It complements the reproducibility checklist rather than asserting that the still-unreleased files are already publicly archived.
+
+\subsection{Frozen Inputs and Cryptographic Fingerprints}
+
+The frozen experiment is identified by the following run identifiers:
+\begin{itemize}
+  \item Optimisation run: \texttt{run\_20261210T142707808226Z}.
+  \item Frozen Monte Carlo input run: \texttt{run\_20261208T230204982021Z}.
+  \item Final validation run: \texttt{run\_20261210T200217Z}.
+\end{itemize}
+The following SHA-256 fingerprints identify the canonical inputs and implementation:
+\begin{itemize}
+  \item Canonical optimiser source: \texttt{190f078621b8f74355644e0cd2aa3277}\allowbreak\texttt{2ad72767cc408896b4be12a098a5144a}.
+  \item Source contract Parquet: \texttt{e437567fcceffa62835a2f1f16065c75}\allowbreak\texttt{81572232c8544ae81d7a9258ca4f98e1}.
+  \item Monte Carlo scenario JSONL: \texttt{2262695a9c0616a8f2f257a0814be6fe4}\allowbreak\texttt{7cd4069bd5aed9b71e4fb089d5e4e5c}.
+  \item Scenario master Parquet: \texttt{37d543fdb2c0c488da4d2b3ca5ea9c1}\allowbreak\texttt{fdc6cfd962f34bce7451c6978ad03ce82}.
+  \item Generator checksum manifest: \texttt{82827d46b24813a8cafb4f99507075e}\allowbreak\texttt{d48a3ddd2e989b7a91dd98461e9329a85}.
+\end{itemize}
+Ten global optimisation checkpoints were verified at 100-scenario intervals through scenario 1,000. The validation suite verified 24 optimiser artifact hashes and cross-checked the frozen scenario payloads against the generator checksum manifest.
+
+\subsection{Software Environment}
+
+The recorded runtime was Python 3.13.18 on Linux 6.6.159+-x86\_64. Recorded library versions were NumPy 2.4.6, pandas 2.2.3, SciPy 1.16.3, and Matplotlib 3.10.0. The optimiser uses CPU-based NumPy/SciPy computation; the source contains no CUDA, PyTorch, or CuPy execution path. The exact CPU model, cache configuration, and RAM capacity were not preserved in the run manifest and should be recorded in any new replication.
+
+\subsection{Output Inventory}
+
+The final validation run contains a full Markdown report, a machine-readable validation summary, a 79-row check table, 11 paper-oriented LaTeX tables, 19 diagnostic figures, the environment manifest, and a SHA-256 manifest covering the validation artifacts. The full output directory is identified by the validation run ID above. The diagnostic figure inventory includes Weibull calibration and precision--recall plots, Cox--Snell residuals, coefficient intervals, feature correlations, $\tau_3$ bootstrap distributions, common-shock and $\gamma$ sensitivity, local frontier geometry, global Meta-Nash objective-space and budget plots, exact-reference gaps, dimension-scaling projections, and runtime-scaling plots.
+
+The validation run generated the following 19 diagnostic figures. Four separate summary plots, newly plotted from the exact reported result values, are included in this Overleaf bundle. The 19 original run-specific diagnostic files remain in the frozen validation output and can be added as online-appendix assets when copied from that directory.
+
+\begin{itemize}
+  \item \texttt{aft\_true\_vs\_fitted\_log\_scale.png}
+  \item \texttt{common\_shock\_probability\_sensitivity.png}
+  \item \texttt{decision\_displacement\_gamma\_sensitivity.png}
+  \item \texttt{dimension\_scaling\_extrapolation.png}
+  \item \texttt{global\_meta\_nash3d\_representative\_frontier.png}
+  \item \texttt{global\_meta\_nash3d\_selected\_solution\_space.png}
+  \item \texttt{global\_meta\_nash\_budget\_saturation\_by\_dimension.png}
+  \item \texttt{global\_meta\_nash\_budget\_usage.png}
+  \item \texttt{global\_meta\_nash\_by\_dimension.png}
+  \item \texttt{global\_meta\_nash\_exact\_reference\_gaps.png}
+  \item \texttt{global\_meta\_nash\_gain\_distributions.png}
+  \item \texttt{local\_frontier\_cardinality\_hypervolume.png}
+  \item \texttt{local\_nash2d\_ndcad\_geometry.png}
+  \item \texttt{tau3\_train\_distribution\_and\_bootstrap.png}
+  \item \texttt{weibull\_calibration\_and\_roc.png}
+  \item \texttt{weibull\_cox\_snell\_residuals.png}
+  \item \texttt{weibull\_feature\_correlation\_heatmap.png}
+  \item \texttt{weibull\_m2\_cluster\_robust\_coefficients.png}
+  \item \texttt{weibull\_precision\_recall.png}
+\end{itemize}
+
+The 11 paper-oriented LaTeX table exports were:
+\begin{itemize}
+  \item \texttt{table\_weibull\_test\_metrics.tex}
+  \item \texttt{table\_weibull\_cluster\_bootstrap.tex}
+  \item \texttt{table\_global\_meta\_nash\_rates.tex}
+  \item \texttt{table\_global\_meta\_nash\_by\_dimension.tex}
+  \item \texttt{table\_global\_meta\_nash\_budget\_saturation.tex}
+  \item \texttt{table\_exact\_reference\_subset.tex}
+  \item \texttt{table\_exact\_reference\_sampling.tex}
+  \item \texttt{table\_common\_shock\_sensitivity.tex}
+  \item \texttt{table\_gamma\_sensitivity.tex}
+  \item \texttt{table\_dimension\_extrapolation.tex}
+  \item \texttt{table\_weibull\_coefficients.tex}
+\end{itemize}
+The row-level CSV tables and run-specific LaTeX tables remain in the frozen validation output; they are not represented as files already included in this manuscript bundle.
+\section{Reproducibility Checklist for JAIR}
+
+The following answers are based on the current manuscript and the artifacts available when this version was prepared. Answers marked \textbf{partially} or \textbf{no} identify release or documentation work that must be completed before submission. The checklist follows the JAIR reproducibility questions described by \textcite{GundersenHelmertHoos2024}.
+
+\subsection*{All Articles}
+\begin{enumerate}
+  \item All claims investigated in this work are clearly stated. \textbf{[yes]}
+  \item Clear explanations are given how the work reported substantiates the claims. \textbf{[yes]}
+  \item Limitations or technical assumptions are stated clearly and explicitly. \textbf{[yes]}
+  \item Conceptual outlines and/or pseudo-code descriptions of the AI methods introduced in this work are provided, and important implementation details are discussed. \textbf{[yes]}
+  \item Motivation is provided for design choices, including algorithms, implementation choices, parameters, datasets, and experimental protocols beyond metrics. \textbf{[yes]}
+\end{enumerate}
+
+\subsection*{Articles Containing Theoretical Contributions}
+
+Does this paper make theoretical contributions? \textbf{[yes]} The paper states a finite-state dominance-preservation proposition for the composition-safe representation and gives its proof under explicit assumptions.
+\begin{enumerate}
+  \item All assumptions and restrictions are stated clearly and formally. \textbf{[yes]}
+  \item All novel claims are stated formally. \textbf{[yes]}
+  \item Proofs of all non-trivial claims are provided in sufficient detail to permit verification. \textbf{[yes]}
+  \item Complex formalism, including definitions and proof steps, is motivated and explained. \textbf{[yes]}
+  \item Mathematical notation is used to enhance clarity and precision. \textbf{[yes]}
+  \item Appropriate citations are given for non-trivial theoretical tools and techniques. \textbf{[yes]}
+\end{enumerate}
+
+\subsection*{Articles Reporting on Computational Experiments}
+
+Does this paper include computational experiments? \textbf{[yes]}
+\begin{enumerate}
+  \item All source code required for conducting experiments is included in an online appendix or will be made publicly available upon publication. \textbf{[partially]} The canonical source and validation suite exist, but the persistent public archive has not yet been created.
+  \item The source code comes with a licence that allows free usage for reproducibility purposes. \textbf{[no]} No explicit source-code licence has yet been assigned.
+  \item The source code comes with a licence that allows free usage for research purposes in general. \textbf{[no]} No explicit source-code licence has yet been assigned.
+  \item Raw, unaggregated data from all experiments is included in an online appendix or will be made publicly available upon publication. \textbf{[partially]} Unaggregated generated records exist in the author-controlled workspace, but a public long-term archive has not yet been established.
+  \item The unaggregated data comes with a licence that allows free usage for reproducibility purposes. \textbf{[no]} The derived-data redistribution conditions have not yet been determined.
+  \item The unaggregated data comes with a licence that allows free usage for research purposes in general. \textbf{[no]} The derived-data redistribution conditions have not yet been determined.
+  \item The method for generating random numbers and setting seeds is described sufficiently for replication. \textbf{[yes]} The global seed is 20261123 and scenario/replication seeds are derived deterministically using SHA-256 identifiers.
+  \item The execution environment is described, including CPU/GPU models, cache/RAM, operating system, and library versions. \textbf{[partially]} Python, OS, and key numerical library versions are reported; exact CPU model, cache, and RAM were not preserved. The optimiser does not use a GPU execution path.
+  \item Evaluation metrics are explained and their choice is motivated. \textbf{[yes]}
+  \item The number of algorithm runs used to compute each result is reported. \textbf{[yes]} One canonical optimisation run is reported; stress generation uses 20 replications per scenario, cluster bootstrap uses 2,000 replicates, $\tau_3$ bootstrap uses 5,000 replicates, extrapolation bootstrap uses 1,000 replicates, and runtime tests use five repetitions per size.
+  \item Reported results have not been cherry-picked by silently ignoring unsuccessful or unsatisfactory experiments. \textbf{[yes]} All 1,000 scenarios are included in the feasibility and completion rates; incomplete searches are explicitly identified.
+  \item Analysis includes variation, confidence, or distributional information beyond single summaries. \textbf{[yes]} Paired cluster-bootstrap intervals and Wilson intervals are reported.
+  \item All algorithm parameters and their rationale are reported. \textbf{[partially]} The grid size, shock probability, AFT shape and DGP coefficients, displacement coefficient, search budget, and threshold quantile are documented; however, the operational use of M2 despite M1's better held-out ablation metrics needs a pre-specified model-selection rationale.
+  \item The range of parameter settings explored and effort spent on parameter optimisation are indicated. \textbf{[partially]} The reported $\gamma$ sensitivity uses $\{0,0.5,1,1.5,2\}$; additional sensitivity analyses are documented, but the study is not a comprehensive hyperparameter search.
+  \item Appropriate statistical hypothesis tests are used to establish significance in the presence of noise. \textbf{[partially]} Paired cluster-bootstrap confidence intervals and cluster-robust intervals are reported; no separate family of null-hypothesis tests or multiplicity correction was performed.
+\end{enumerate}
+
+\subsection*{Articles Using Datasets}
+
+Does this work rely on one or more datasets? \textbf{[yes]}
+\begin{enumerate}
+  \item All newly introduced datasets are included in an online appendix or will be made publicly available upon publication with a research-use licence. \textbf{[partially]} The generated scenario archive is preserved, but a public archive and licence are still pending.
+  \item The newly introduced dataset comes with a licence for reproducibility use. \textbf{[no]} No derived-data licence has yet been assigned.
+  \item The newly introduced dataset comes with a licence for research use in general. \textbf{[no]} No derived-data licence has yet been assigned.
+  \item All datasets drawn from public sources are accompanied by appropriate citations. \textbf{[yes]} The Stanford Material Contracts Corpus (MCC) is cited.
+  \item All datasets drawn from existing literature or public sources are publicly available. \textbf{[yes]} The MCC is publicly accessible through its official project website, subject to its stated licence and access conditions.
+  \item New or non-public datasets are described in detail, including statistics and collection/generation procedures. \textbf{[yes]}
+  \item Preprocessing, augmentation, batching, and splitting procedures are described in detail. \textbf{[yes]}
+\end{enumerate}
+
+\subsection*{Explanations and Required Pre-Submission Actions}
+
+Before submission, the author should (i) deposit the canonical optimiser source, validation code, and permitted experimental outputs in a persistent repository; (ii) choose and add explicit code and derived-data licences; (iii) record the exact CPU model and RAM/cache configuration for a fresh replication; (iv) review the Stanford MCC CC BY-NC-SA 4.0 conditions and the rights associated with contract-level derivatives; and (v) update all checklist answers after completing these actions. The JAIR checklist is part of the review manuscript and must be retained in the submitted PDF.
+
+\end{document}

@@ -1,76 +1,72 @@
-# MultiNash — Hierarchical Nash–Weibull Algorithm for Multi-Issue Bargaining
+# MultiNash — Hierarchical Multi-Issue Nash Bargaining with Weibull AFT
 
-**Preprint version:** 1.0  
+**Current research version:** 2.0.0  
 **Author:** Oscar Alejandro Laos Medina  
 **Affiliation:** TheseusSoft S.A.C., Peru  
-**Corresponding author:** ceo@theseusoft.com  
 **ORCID:** [0009-0002-4333-7183](https://orcid.org/0009-0002-4333-7183)  
-**Date:** 29 November 2026
+**Research snapshot:** 11 December 2026
 
 ## Overview
 
-This repository accompanies the preprint *Hierarchical Nash–Weibull Algorithm for Multi-Issue Bargaining: Local-to-Global Nash Optimization for Multi-Issue Contracts with Weibull-Based Reliability and Structured Inputs*.
+MultiNash is a research framework for hierarchical multi-issue bargaining that combines issue-level bilateral utility analysis, candidate-dependent Weibull accelerated-failure-time (AFT) reliability, common-shock system survival, and budget-bounded Global Meta-Nash 3D aggregation.
 
-MultiNash is presented as a hierarchical computational architecture that connects bilateral Nash bargaining subproblems, local Pareto-frontier extraction, global Meta-Nash aggregation, Weibull accelerated failure-time (AFT) modelling, common-shock series-system reliability, and optional structural precedent retrieval. The manuscript distinguishes established theoretical foundations from the implementation-specific procedures and from results obtained using semi-synthetic data.
+Version 2 introduces an empirically conditioned Monte Carlo scenario-generation pipeline using the Stanford Material Contracts Corpus (MCC), Pydantic V2 structural validation, a three-objective local-to-global optimisation architecture, and a composition-safe four-coordinate representation that preserves the two common-shock-conditional log-survival contributions until system-level projection.
 
-The repository preserves the manuscript, its BibTeX database, the figure assets required to rebuild the PDF, and the accompanying research notebook used for Stanford Material Contracts Corpus (MCC) archive discovery, fingerprinting, structural processing, semi-synthetic scenario generation, and subsequent diagnostics.
+The repository now preserves both the earlier preprint materials and the JAIR-formatted V2 working manuscript source. V2 is a research submission draft, not an accepted or published JAIR article.
+
+## Current V2 research materials
+
+- **[V2 Colab notebook](notebooks/MultiNash_v2_Empirically_Conditioned_Weibull_AFT_Hierarchical_MetaNash.ipynb)** — complete 14-cell workflow for source archive discovery, fingerprinting, MCC document processing, empirically conditioned scenario generation, Pydantic validation, Weibull AFT estimation, hierarchical Meta-Nash optimisation, and independent validation. Stored cell outputs were cleared to reduce repository size; execute the notebook to regenerate them.
+- **[JAIR V2 manuscript](paper/v2/main.tex)** — LaTeX source.
+- **[V2 bibliography](paper/v2/references.bib)** — BibLaTeX/Biber database.
+- **[V2 manuscript build notes](paper/v2/README.md)** — Overleaf setup and figure/build requirements.
+- **[JAIR submission notes](paper/v2/SUBMISSION_NOTES.md)** — author checklist and remaining submission actions.
+- **[V2 validation summary](metadata/MULTINASH_V2_VALIDATION.md)** — run identifiers, quantitative results, and interpretation boundaries.
+- **[V2 reproducibility notes](reproducibility/V2_REPRODUCIBILITY.md)** — data provenance, split design, seeds, runtime environment, and limits.
+
+## V2 headline results
+
+The empirical-conditioned generator produced 93,171 scenarios from 31,057 source contracts, with 917,948 issue-node records and 4,516,249 coupling edges. All 93,171 serialized scenarios passed the implemented Pydantic round-trip validation.
+
+The optimization experiment used 1,000 selected scenarios (500 TRAIN and 500 TEST). The Global Meta-Nash 3D procedure returned feasible incumbents in 94.8% of scenarios; exhaustive discrete search completed in 5.3%. These are different outcomes: feasibility does not certify global optimality when the search budget is reached.
+
+In the held-out synthetic TEST set, M1 (structural baseline plus NDCAD) had the best point estimates across Brier score, log loss, ROC-AUC, and PR-AUC. M2 adds sacrifice asymmetry but did not improve on M1. The validation suite recorded 79 passed checks, zero failures, and zero warnings.
+
+All time-to-event observations are controlled synthetic stress outcomes, not observed contractual breaches. The MCC conditions the structure of the generated scenarios; private negotiation preferences, BATNA-related quantities, ZOPA boundaries, and stress-event outcomes remain modelled variables.
 
 ## Repository structure
 
-- **paper/** — LaTeX source, BibTeX database, compiled PDF, and the three figure assets.
-- **notebooks/** — the research notebook.
-- **reproducibility/** — reproducibility notes and execution boundaries.
-- **metadata/** — SHA-256 checksums for the repository files.
-- **CITATION.cff** — machine-readable citation metadata.
-- **LICENSE-STATUS.md** — licensing status of the original work and third-party corpus.
-- **requirements-notebook.txt** — non-exhaustive Python dependency list.
-- **.gitignore** — excludes temporary build artifacts and raw/private data.
+- `notebooks/` — previous research notebook and the new V2 end-to-end notebook.
+- `paper/v2/` — JAIR-formatted V2 manuscript, BibLaTeX bibliography, and build/submission notes.
+- `paper/` — earlier preprint source, bibliography, PDF, and original figure assets.
+- `metadata/` — source fingerprints and validation summaries.
+- `reproducibility/` — environment, data-dependency, and replication notes.
+- `CITATION.cff` — citation metadata for the V2 research snapshot.
+- `LICENSE-STATUS.md` — licensing status of author-created materials and third-party data.
+- `requirements-notebook.txt` — Python dependencies for the research notebook.
 
-## Read the paper
+## Running the V2 notebook
 
-The compiled preprint is available as the [PDF manuscript](paper/Hierarchical_Nash_Weibull_Algorithm_for_Multi_Issue_Bargaining.pdf). The editable [LaTeX source](paper/main.tex) and [BibTeX database](paper/MultiNash_References.bib) are also available.
+The notebook is designed for Google Colab and mounts Google Drive. Obtain the Stanford MCC source archive independently, verify its hash and current licence terms, and place it at the path expected by the notebook or edit the documented path constants. The notebook does not bundle the raw MCC archive or the large generated scenario and Parquet datasets.
 
-The three figure files (1.png, 2.png, and 3.png) are kept beside the source because the manuscript references them by filename.
+Run the cells in order. Source outputs have been cleared from the repository copy; rerunning the cells regenerates the discovery, processing, scenario, model, optimisation, and validation outputs. Some stages require substantial Google Drive storage and runtime resources.
 
-## Rebuild the manuscript
+## Building the V2 manuscript
 
-Use a TeX Live installation with pdflatex, BibTeX, and the packages loaded in the preamble. From the paper/ directory, run:
+Use the official JAIR Overleaf example/template. The JAIR class files (`jair.cls`, `acmart.cls`, and the accompanying JAIR bibliography style files) must come from the official JAIR author kit and should be retained unchanged. Copy `paper/v2/main.tex` into that template and upload `paper/v2/references.bib`. Use pdfLaTeX and Biber. The five manuscript figures are generated within LaTeX using TikZ/PGFPlots; no external image files are required by the current V2 source.
 
-    pdflatex main.tex
-    bibtex main
-    pdflatex main.tex
-    pdflatex main.tex
-
-Alternatively, with latexmk configured to run BibTeX:
-
-    latexmk -pdf main.tex
-
-The bibliography uses plainnat and natbib. All citation keys in the committed source have a matching entry in MultiNash_References.bib; the checked source contains 27 unique citation keys and 27 unique bibliography entries.
-
-## Research notebook
-
-The notebook in notebooks/ is an archival research workflow rather than a self-contained demonstration with the source corpus bundled. It includes stages for MCC archive discovery and fingerprinting, document/metadata processing, empirically conditioned semi-synthetic generation, schema validation, retrieval diagnostics, and scalability analysis.
-
-The notebook is designed around a Google Colab environment and mounts Google Drive. Its configured paths and source-archive locations must be adapted to the researcher's own environment. Run it only after confirming that the required MCC source files are available and that their licence conditions permit the intended use. See reproducibility/REPRODUCIBILITY.md.
+The older PDF under `paper/` belongs to the earlier preprint version; it is not the compiled V2 JAIR manuscript.
 
 ## Data, provenance, and licensing
 
-The Stanford Material Contracts Corpus is an external source. The manuscript and the accompanying notebook identify the corpus as licensed under **CC BY-NC-SA 4.0** and refer users to the corpus maintainers for commercial-use questions. The corpus itself, its source archives, and any restricted derived materials are **not included** in this repository. Obtain the data from the official source and independently confirm the applicable licence and redistribution conditions before reuse.
+The Stanford MCC is a third-party corpus. Its source files and large derived datasets are not included in this repository. Consult the official corpus documentation and current licence terms before downloading or redistributing source or derived material. The V2 pipeline preserves source fingerprints, archive lineage, grouped temporal splits, and field-level provenance.
 
-No open-source licence has been assigned to the MultiNash manuscript, notebook, or other original materials in this repository. See LICENSE-STATUS.md. Do not interpret the corpus licence as a licence for the author's original work.
+No open-source licence has been assigned to the original MultiNash source code, notebook, manuscript, or other author-created materials. Unless an explicit licence is added, all rights to those materials are reserved. See [LICENSE-STATUS.md](LICENSE-STATUS.md). The repository being publicly visible does not itself grant a reuse licence.
 
 ## Citation
 
-Please cite the preprint as:
+The V2 citation metadata is maintained in [CITATION.cff](CITATION.cff). No DOI is assigned to the working manuscript in this repository. Please do not cite the draft as a peer-reviewed or accepted JAIR publication.
 
-> Laos Medina, O. A. (2026). *Hierarchical Nash–Weibull Algorithm for Multi-Issue Bargaining: Local-to-Global Nash Optimization for Multi-Issue Contracts with Weibull-Based Reliability and Structured Inputs* (Preprint version 1.0). TheseusSoft S.A.C., Peru.
+## Scientific interpretation
 
-Machine-readable citation metadata is provided in CITATION.cff. No DOI is assigned in this archive.
-
-## Scope and interpretation
-
-The empirical evaluation described in the manuscript uses semi-synthetic scenarios conditioned on the MCC. Generated negotiation attributes and event outcomes must not be represented as observed historical negotiations or observed contractual breaches. Reliability estimates are conditional on the specified data-generating process, model specification, and dependence assumptions. The manuscript discusses these limitations and identifies external validation using institutional performance histories as future work.
-
-## Repository status
-
-The repository is currently maintained as **private**. Before making it public, review data access, the notebook's environment-specific Google Drive paths, and the licensing status of the author's original materials. The Stanford MCC archives and restricted derived data are not included.
+The AFT and reliability evaluation is conditional on a controlled synthetic data-generating process. The two-state common-shock model assumes conditional independence across issue components and is not a general copula. The local decision domain is a 101-point discrete grid. A budget-limited global result is a feasible incumbent among evaluated candidates, not a certified global optimum. The manuscript reports these assumptions and limitations explicitly.

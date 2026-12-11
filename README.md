@@ -2,7 +2,7 @@
 
 **Current research version:** 2.0.0  
 **Author:** Oscar Alejandro Laos Medina  
-**Affiliation:** TheseusSoft S.A.C., Peru  
+**Affiliation:** TheseusSoft S.A.C.
 **ORCID:** [0009-0002-4333-7183](https://orcid.org/0009-0002-4333-7183)  
 **Research snapshot:** 11 December 2026
 

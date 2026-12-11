@@ -1,10 +1,27 @@
+% ============================================================
+% MultiNash V2 — JAIR Manuscript
+% Document configuration and article metadata
+% ============================================================
+
 \documentclass[manuscript,screen,review]{jair}
 
+% Preserve the official JAIR class layout and line-breaking rules.
 \setlength{\emergencystretch}{2em}
+
+% ------------------------------------------------------------
+% Publication metadata
+% ------------------------------------------------------------
+
 \setcopyright{cc}
 \acmDOI{}
+
+% Editorial fields are assigned by JAIR.
 \JAIRAE{}
 \JAIRTrack{}
+
+% ------------------------------------------------------------
+% Bibliography: JAIR author-year style, processed with Biber
+% ------------------------------------------------------------
 
 \RequirePackage[
   datamodel=acmdatamodel,
@@ -13,17 +30,49 @@
   giveninits=true,
   uniquename=init
 ]{biblatex}
+
 \renewcommand*{\bibopenbracket}{(}
 \renewcommand*{\bibclosebracket}{)}
+
 \addbibresource{references.bib}
 
-\usepackage{amsmath,amsfonts,amsthm,mathtools,bm}
-\usepackage{booktabs,tabularx,array}
-\usepackage{graphicx}
-\usepackage{url}
+% ------------------------------------------------------------
+% Mathematics and scientific notation
+% ------------------------------------------------------------
+
+\usepackage{
+  amsmath,
+  amsfonts,
+  amsthm,
+  mathtools,
+  bm
+}
+
+% ------------------------------------------------------------
+% Tables, figures, and URL handling
+% ------------------------------------------------------------
+
+\usepackage{
+  booktabs,
+  tabularx,
+  array,
+  graphicx,
+  url
+}
+
+\graphicspath{{Figures/}}
+
+% ------------------------------------------------------------
+% Theorem environments
+% ------------------------------------------------------------
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{definition}{Definition}
+
+% ------------------------------------------------------------
+% MultiNash notation
+% ------------------------------------------------------------
+
 \newcommand{\NDCAD}{\mathrm{NDCAD}}
 \newcommand{\AFT}{\mathrm{AFT}}
 \newcommand{\ND}{\operatorname{ND}}
@@ -32,33 +81,61 @@
 \newcommand{\MNS}{\textsc{MultiNash}}
 \newcommand{\MCC}{\textsc{MCC}}
 \newcommand{\E}{\mathbb{E}}
-\graphicspath{{Figures/}}
+
+% ============================================================
+% Article
+% ============================================================
 
 \begin{document}
 
+% ------------------------------------------------------------
+% Title
+% ------------------------------------------------------------
+
 \title[Hierarchical Multi-Issue Nash Bargaining]{Hierarchical Multi-Issue Nash Bargaining with Weibull AFT}
+
+% ------------------------------------------------------------
+% Author and affiliation
+% ------------------------------------------------------------
 
 \author{Oscar Alejandro Laos Medina}
 \authornote{Corresponding Author.}
 \orcid{0009-0002-4333-7183}
 \email{ceo@theseusoft.com}
+
 \affiliation{%
   \institution{TheseusSoft S.A.C.}
   \country{Peru}
 }
+
 \renewcommand{\shortauthors}{Laos Medina}
 
+% ------------------------------------------------------------
+% JAIR structured abstract
+% ------------------------------------------------------------
+
 \begin{abstract}
-\textbf{Background:} Multi-issue agreements combine bilateral preferences with contractual conditions whose joint fulfilment may be uncertain. A computational decision-support method should preserve the trade-offs among parties while representing how a selected decision changes modelled issue-level survival.
 
-\textbf{Objectives:} We introduce and evaluate a hierarchical bargaining architecture that integrates a Weibull accelerated-failure-time (AFT) reliability model into multi-issue Nash selection under a shared latent shock.
+{\bfseries Background:}
+Multi-issue agreements combine bilateral preferences with contractual conditions whose joint fulfilment may be uncertain. A computational decision-support method should preserve the trade-offs among parties while representing how a selected decision changes modelled issue-level survival.
 
-\textbf{Methods:} \MNS{} computes Local Nash 2D characterisations and negotiation-derived accommodation descriptors, fits pooled Weibull AFT models to controlled right-censored stress outcomes, evaluates all 101 admissible decisions per issue in Local Nash 3D, and combines composition-safe four-coordinate states through progressive Global Meta-Nash 3D aggregation. The four coordinates are the two additive party utilities and the log-survival contributions conditional on each common-shock state.
+{\bfseries Objectives:}
+We introduce and evaluate a hierarchical bargaining architecture that integrates a Weibull accelerated-failure-time (AFT) reliability model into multi-issue Nash selection under a shared latent shock.
 
-\textbf{Results:} The experiment used 1,000 selected scenarios (500 TRAIN and 500 TEST) conditioned on 31,057 source contracts. Global solutions were feasible in 94.8\% of scenarios; exhaustive completion over the configured discrete search domain was attained in 5.3\%. Fifty-three completed cases were independently compared with unbudgeted discrete references. In the Weibull AFT ablation, the model adding NDCAD (M1) had the best TEST Brier score (0.010324), log loss (0.055818), ROC-AUC (0.679356), and PR-AUC (0.027546); adding asymmetry (M2) did not improve on M1. The independent validation suite passed 79 checks, with no failed checks or warnings.
+{\bfseries Methods:}
+\MNS{} computes Local Nash 2D characterisations and negotiation-derived accommodation descriptors, fits pooled Weibull AFT models to controlled right-censored stress outcomes, evaluates all 101 admissible decisions per issue in Local Nash 3D, and combines composition-safe four-coordinate states through progressive Global Meta-Nash 3D aggregation. The four coordinates are the two additive party utilities and the log-survival contributions conditional on each common-shock state.
 
-\textbf{Conclusions:} The experiments support the implementation's discrete Pareto and hierarchical-composition identities and show a modest contribution from NDCAD under the specified synthetic data-generating process. They do not establish calibrated probabilities of real contractual breach or global optimality for budget-limited searches.
+{\bfseries Results:}
+The experiment used 1,000 selected scenarios (500 TRAIN and 500 TEST) conditioned on 31,057 source contracts. Global solutions were feasible in 94.8\% of scenarios; exhaustive completion over the configured discrete search domain was attained in 5.3\%. Fifty-three completed cases were independently compared with unbudgeted discrete references. In the Weibull AFT ablation, the model adding NDCAD (M1) had the best TEST Brier score (0.010324), log loss (0.055818), ROC-AUC (0.679356), and PR-AUC (0.027546); adding asymmetry (M2) did not improve on M1. The independent validation suite passed 79 checks, with no failed checks or warnings.
+
+{\bfseries Conclusions:}
+The experiments support the implementation's discrete Pareto and hierarchical-composition identities and show a modest contribution from NDCAD under the specified synthetic data-generating process. They do not establish calibrated probabilities of real contractual breach or global optimality for budget-limited searches.
+
 \end{abstract}
+
+% JAIR does not require ACM CCS concepts or keywords.
+% Editorial dates and associate-editor information are assigned
+% by the journal and are intentionally not invented here.
 
 \maketitle
 
